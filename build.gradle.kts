@@ -34,7 +34,11 @@ dependencies {
     testImplementation("org.springframework.boot:spring-boot-starter-web")
     testImplementation("org.springframework.boot:spring-boot-testcontainers")
     testImplementation("org.testcontainers:junit-jupiter")
+    testImplementation("org.testcontainers:postgresql")
     testImplementation("io.micrometer:micrometer-core")
+    testRuntimeOnly("org.postgresql:postgresql")
+    testImplementation("software.amazon.awssdk:dynamodb:2.25.0")
+    testImplementation("software.amazon.awssdk:url-connection-client:2.25.0")
 
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }

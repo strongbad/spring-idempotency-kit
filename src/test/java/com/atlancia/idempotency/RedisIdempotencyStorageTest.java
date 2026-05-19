@@ -109,6 +109,27 @@ class RedisIdempotencyStorageTest {
     }
 
     @Test
+    void store_afterLockExpiry_overwritesResultFromNewHolder() throws InterruptedException {
+        var aResult = new IdempotencyResult("\"response-from-A\"", "java.lang.String");
+        var bResult = new IdempotencyResult("\"response-from-B\"", "java.lang.String");
+
+        // A acquires lock with short TTL, then "pauses" past expiry
+        storage.acquireLock("shared-key", Duration.ofSeconds(1));
+        Thread.sleep(1500);
+
+        // B acquires the free lock and stores its result
+        String tokenB = storage.acquireLock("shared-key", Duration.ofSeconds(10));
+        assertThat(tokenB).isNotNull();
+        storage.store("shared-key", bResult, Duration.ofHours(1));
+
+        // A resumes and stores without any lock check — silently overwrites B
+        storage.store("shared-key", aResult, Duration.ofHours(1));
+
+        // B's result should be protected; this assertion FAILS, demonstrating the bug
+        assertThat(storage.get("shared-key")).contains(bResult);
+    }
+
+    @Test
     void lockTtlExpiry_secondAcquirer_notReleasedByFirstHolder() throws InterruptedException {
         // Simulates: Request A acquires lock, lock expires, Request B acquires,
         // Request A tries to release — should NOT release B's lock
